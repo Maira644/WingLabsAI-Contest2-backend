@@ -63,3 +63,25 @@ Starting a quiz can take a few seconds when Gemini has to write new questions: s
 | `POST /simulation/time-travel/sessions/{session_id}/attempts` `{answer (20-4000 chars), language?, input_mode?}` | `score` 0-100, `accident_prevented`, `feedback`, `attempts_left`, `session_finished`. Cause and solutions are null until finished (solved or 3 attempts); then 409 |
 | `GET /simulation/time-travel/attempts` | my last 50 attempts |
 Attempts and transcription share the per-user AI rate limit.
+
+## Detective Mode (study notes as a crime investigation, token required)
+The student plays a detective: the syllabus is the crime scene, each main topic is a **suspect**, and the key facts are the **evidence**. Right answers unlock clues, wrong answers send the student back to the evidence. The AI only writes the case; answering is instant and costs no AI call.
+
+| Call | Notes |
+|---|---|
+| `POST /detective/cases` `{course_slug?, page_id?, notes?, language?}` | Send a `course_slug` (whole course), a `course_slug` + `page_id` (one lesson), or `notes` (80-6000 chars, the student's own text; `course_slug` is then optional). Returns the **case** (below). Pressing it again for the same course or page returns the case that is still open, with no new AI call. Can take a few seconds: show a loading state. Shares the per-user AI rate limit |
+| `GET /detective/cases` | my last 50 cases: `case_id, title, source, course_title, status, solved_count, total_suspects, mistakes, points_awarded, created_at` |
+| `GET /detective/cases/{case_id}` | the case again (use it to resume) |
+| `POST /detective/cases/{case_id}/suspects/{suspect_id}/answer` `{selected_index (0-3)}` | question a suspect (see below). Not rate limited |
+
+**Case** = `case_id, title, scene` (story that opens the crime scene), `evidence[{id, title, fact}]` (the key facts to study, show them as the evidence board), `suspects[...]`, `solved_count, total_suspects, mistakes, points_awarded, points_enabled, status` (`open` or `closed`), `source` (`course`, `page` or `notes`), `course_title`, `solution` (`null` until the case is closed, then `{connections[], verdict}` for the "hidden connections" reveal).
+
+Each **suspect** = `id, name` (the topic), `codename`, `profile`, `status` (`open` or `cleared`), `question`, `options[4]`, `eliminated_options[]` (cross these off in the UI), and `clue` + `explanation` (`null` until the suspect is cleared). The correct answer is never in the case.
+
+**Answer response**: `correct, suspect_id, case_closed, points_awarded` (earned by this answer), `total_points`, `case` (the updated case, so just re-render it).
+- Wrong: `hint`, `evidence_ref` and `evidence_title` (highlight that evidence card), and the chosen option now appears in `eliminated_options`.
+- Right: `clue` and `explanation`. When the last suspect is cleared, `case_closed` is `true` and `case.solution` is filled.
+
+Errors: `404` case, suspect, course or page not found; `409` suspect already cleared, option already crossed off, or case closed; `422` bad input (for example notes too short, or `selected_index` outside 0-3); `503` the AI could not write the case.
+
+Points (only when `points_enabled` is true): 3 for a suspect cleared on the first try, 2 on the second, 1 after that, +3 for closing the case, +3 more if there were no wrong answers. Pasted-notes cases are practice (no points), and each course or page pays out once.
