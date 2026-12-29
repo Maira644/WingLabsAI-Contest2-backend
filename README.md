@@ -2,9 +2,11 @@
 
 **The FastAPI + PostgreSQL + Gemini backend behind WingLabs AI, an AI-powered learning platform that teaches by doing.**
 
-One API serves the **React web app**, the **Flutter mobile app** and the **Unity 3D factory simulation**, so a student's account, points and scores stay in sync on every site.
+One API serves the **React web app**, the **Flutter mobile app** and the **Unity 3D airplane simulation**, so a student's account, points and scores stay in sync on every site.
 
-> Built for the hackathon by Team WingLabs.
+> Built for the hackathon by Team Maqsad.
+
+🔗 Live demo: 🎮 [Unity simulation](https://darkgryffin.itch.io/winglabs-ai-simulation)
 
 ---
 
@@ -37,7 +39,7 @@ WingLabs AI turns every course into an active experience. This backend provides:
 - **Accounts:** email and password sign-up, Google sign-in, forgot, reset and change password.
 - **LMS core:** courses, modules and lesson pages, reading progress, points, streaks, adaptive difficulty, leaderboard.
 - **AI features powered by Gemini:** highlight helpers, ten Study Lab modes, non-repeating MCQs, project reviews, and graded time-travel scenarios with voice-to-text.
-- **Games and simulation:** a daily word puzzle and score syncing for the Unity aircraft factory.
+- **Games and simulation:** a daily word puzzle and score syncing for the Unity airplane simulation.
 - **Recognition:** verified certificates with PDF download and QR code.
 
 Interactive API docs are generated automatically at **http://localhost:8000/docs**.
@@ -91,7 +93,7 @@ Interactive API docs are generated automatically at **http://localhost:8000/docs
 ├────────────────────┤   │        ┌────────────────────┐        ┌───────────────┐
 │  Flutter mobile    │ ──┼─ REST ─►  FastAPI backend   │ ─────► │  Gemini API   │
 ├────────────────────┤   │        │  /api/v1           │        │ (AI + grading)│
-│  Unity 3D factory  │ ──┘        ├────────────────────┤        └───────────────┘
+│  Unity 3D sim      │ ──┘        ├────────────────────┤        └───────────────┘
 └────────────────────┘            │  PostgreSQL        │
                                   │  users, progress,  │
                                   │  scores, sessions  │
@@ -231,7 +233,7 @@ Schema changes are managed with **Alembic**. Run `alembic upgrade head` after pu
 | `certificates` | Issued certificates |
 | `puzzle_plays` | Daily puzzle games |
 | `time_travel_sessions`, `time_travel_attempts` | Time-travel scenarios and graded attempts |
-| `simulation_scores`, `simulation_results` | Scores and results from the Unity simulation |
+| `simulation_scores`, `simulation_results`, `simulation_scenario_results` | Scores and results from the Unity simulation |
 
 ---
 
@@ -258,18 +260,18 @@ Base URL: `http://localhost:8000/api/v1`. Send the login token as `Authorization
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password` |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/check-email`, `/auth/google`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password` |
 | Profile | `GET /profile`, `PATCH /profile` |
 | Courses *(public)* | `GET /courses`, `GET /courses/{slug}`, `GET /courses/pages/{id}`, `POST /courses/{slug}/enroll` |
 | Progress | `POST /progress/pages/{id}/read`, `GET /progress/summary`, `GET /progress/activity`, `GET /progress/leaderboard` *(public)* |
 | Highlight helpers | `POST /ai/analogy`, `/ai/example`, `/ai/quiz-from-text`, `/ai/ask` |
 | AI Study Lab | `POST /ai/lab`, `POST /ai/lab/stream` |
 | Quiz | `POST /quiz/start`, `POST /quiz/{attempt_id}/submit`, `GET /quiz/history` |
-| Projects | `GET /projects`, `POST /projects/{id}/submit`, `GET /projects/{id}/submissions`, `POST /projects/submissions/{id}/review` |
+| Projects | `GET /projects`, `GET /projects/{id}`, `POST /projects/{id}/submit`, `GET /projects/{id}/submissions`, `POST /projects/submissions/{id}/review` |
 | Certificates | `GET /certificates`, `GET /certificates/eligibility/{slug}`, `POST /certificates/{slug}`, `GET /certificates/{code}/pdf`, `GET /certificates/verify/{code}` *(public)* |
 | Daily Puzzle | `GET /puzzle/today`, `POST /puzzle/guess`, `GET /puzzle/stats` |
 | Time to Travel | `GET /simulation/time-travel/topics`, `POST .../start`, `POST .../transcribe`, `POST .../sessions/{id}/attempts`, `GET .../attempts` |
-| Unity simulation | `GET /simulation/users`, `POST /simulation/scores` (API key), `POST /simulation/results` (login token) |
+| Unity simulation | `GET /simulation/users`, `POST /simulation/scores`, `POST /simulation/scenario-results` (API key), `POST /simulation/results` (login token) |
 | System | `GET /health` |
 
 Full request and response details are in **[`backend/API.md`](backend/API.md)** and in the live docs at `/docs`.
@@ -278,12 +280,13 @@ Full request and response details are in **[`backend/API.md`](backend/API.md)** 
 
 ## Unity Simulation Integration
 
-The Unity aircraft factory uses the same database as the web and mobile apps, which is how scores sync across sites.
+The Unity airplane simulation uses the same database as the web and mobile apps, which is how scores sync across sites.
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
 | `GET /simulation/users` | `X-API-Key` header | List active registered users for Unity's name-based login |
 | `POST /simulation/scores` | `X-API-Key` header | Store a score for a user id; returns `best_score` and `is_personal_best` |
+| `POST /simulation/scenario-results` | `X-API-Key` header | Store a numbered scenario attempt (score and notes) for a user id |
 | `POST /simulation/results` | `Authorization: Bearer <token>` | Save an AI-evaluated result (score and notes) for the signed-in user |
 
 Setup:
@@ -393,9 +396,8 @@ Coverage includes auth, profile, courses and notes, quizzes, points and streaks,
 
 | Name | Role |
 |---|---|
-| Muhammad Asher Sajid Sheikh | Team lead, AI features |
-| Maira Asghar | Backend (FastAPI + PostgreSQL) |
-| Daniyal Akhtar | Web frontend, Mobile app |
+| Maira Asghar | Backend (FastAPI + PostgreSQL), website |
+| Daniyal Akhtar | Backend, mobile app |
 
 ---
 
