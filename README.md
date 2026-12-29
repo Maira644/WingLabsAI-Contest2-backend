@@ -397,7 +397,7 @@ Coverage includes auth, profile, courses and notes, quizzes, points and streaks,
 | Name | Role |
 |---|---|
 | Maira Asghar | Backend (FastAPI + PostgreSQL), website |
-| Daniyal Akhtar | Backend, mobile app |
+| Daniyal Akhtar | Unity Simulation, mobile app |
 
 ---
 
